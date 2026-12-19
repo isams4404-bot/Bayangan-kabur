@@ -1,0 +1,45 @@
+name: align-bayangan-kabur
+
+# Menyelaraskan rekaman suara dengan naskah (words.json) dan memeriksa suaranya.
+# Hasilnya ada di Artifacts: bayangan-kabur-words.
+
+on:
+  workflow_dispatch:
+
+env:
+  NAME: bayangan-kabur
+
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Unpack project
+        run: |
+          set -e
+          Z=$(ls project*.zip | head -1)
+          echo "memakai $Z"
+          mkdir -p proj
+          unzip -q "$Z" -d proj
+          if [ -f proj/project.zip ]; then mkdir proj_inner; unzip -q proj/project.zip -d proj_inner; rm -rf proj; mv proj_inner proj; fi
+          test -f proj/projects/$NAME/audio/narration.wav
+      - name: Install Python packages
+        working-directory: proj
+        run: pip install -q -r requirements.txt
+      - name: Align voice-over with the script
+        working-directory: proj
+        run: python scripts/align.py projects/$NAME/audio/narration.wav projects/$NAME/script.txt projects/$NAME/words.json
+      - name: Voice check
+        working-directory: proj
+        run: python scripts/voice_check.py projects/$NAME/audio/narration.wav projects/$NAME/words.json | tee projects/$NAME/voice_check.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}-words
+          path: |
+            proj/projects/${{ env.NAME }}/words.json
+            proj/projects/${{ env.NAME }}/voice_check.txt
+          retention-days: 7
