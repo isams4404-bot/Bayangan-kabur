@@ -46,7 +46,7 @@ jobs:
       - name: Render this part
         working-directory: proj
         run: |
-          TOTAL=$(node -e "const s=require('./projects/$NAME/final.json');console.log(s.shots.reduce((n,x)=>n+x.frames,0))")
+          TOTAL=$(node -e "const s=require('./projects/$NAME/final.json');console.log(s.shots.shots.reduce((n,x)=>n+x.frames,0))")
           SIZE=$(( (TOTAL + PARTS - 1) / PARTS ))
           A=$(( ${{ matrix.part }} * SIZE ))
           B=$(( A + SIZE - 1 ))
